@@ -1,5 +1,6 @@
 package com.promesa.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -14,17 +15,24 @@ class BloqueoActivity : AppCompatActivity() {
 
     private var paso = 1
     private lateinit var texto: TextView
-    private lateinit var btnCerrar: Button
-    private lateinit var btnContinuar: Button
     private var pkg = ""
-
-    // Mensajes fijos por ahora; luego los generará la IA a partir de tu promesa
-    private val mensaje1 = "Te prometiste dejar esto. ¿Qué cambió en los últimos minutos? Esas ganas pasan. Tu promesa sigue ahí."
-    private val mensaje2 = "Este es el último mensaje. No te voy a detener, porque esta es tu batalla, no la mía. Si continúas, rompes tu promesa. Tú eliges."
+    private var mensaje1 = ""
+    private var mensaje2 = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pkg = intent.getStringExtra("pkg") ?: ""
+
+        val promesa = getSharedPreferences("promesa_prefs", Context.MODE_PRIVATE)
+            .getString("promesa", "")?.trim().orEmpty()
+
+        if (promesa.isEmpty()) {
+            mensaje1 = "Te hiciste una promesa. ¿Qué cambió en los últimos minutos? Esas ganas pasan. Tu promesa sigue ahí."
+            mensaje2 = "Este es el último mensaje. No te voy a detener, porque esta es tu batalla, no la mía. Si continúas, rompes tu promesa. Tú eliges."
+        } else {
+            mensaje1 = "Prometiste esto:\n\"$promesa\"\n\n¿Qué cambió en los últimos minutos? Esas ganas pasan. Tu promesa sigue ahí."
+            mensaje2 = "Este es el último mensaje.\n\nPrometiste:\n\"$promesa\"\n\nNo te voy a detener, porque esta es tu batalla, no la mía. Si continúas, rompes tu promesa. Tú eliges."
+        }
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -40,12 +48,12 @@ class BloqueoActivity : AppCompatActivity() {
             setPadding(0, 0, 0, 96)
         }
 
-        btnCerrar = Button(this).apply {
+        val btnCerrar = Button(this).apply {
             text = "Cerrar y volver a otro sitio"
             setOnClickListener { irAlInicio() }
         }
 
-        btnContinuar = Button(this).apply {
+        val btnContinuar = Button(this).apply {
             text = "Continuar igualmente"
             setOnClickListener { alContinuar() }
         }
@@ -55,9 +63,8 @@ class BloqueoActivity : AppCompatActivity() {
         layout.addView(btnContinuar)
         setContentView(layout)
 
-        texto.text = "[$pkg]\n\n" + mensaje1
+        texto.text = mensaje1
 
-        // El botón atrás también te saca de la app bloqueada
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { irAlInicio() }
         })
@@ -68,7 +75,6 @@ class BloqueoActivity : AppCompatActivity() {
             paso = 2
             texto.text = mensaje2
         } else {
-            // Permite la app durante 10 minutos
             BloqueoService.permitidas[pkg] = System.currentTimeMillis() + 10 * 60 * 1000
             finish()
         }
