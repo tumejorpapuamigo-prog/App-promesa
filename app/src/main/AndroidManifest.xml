@@ -14,10 +14,11 @@
             </intent-filter>
         </activity>
 
-        <activity
+                <activity
             android:name=".BloqueoActivity"
             android:exported="false"
-            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
             android:excludeFromRecents="true" />
 
         <service
